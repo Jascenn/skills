@@ -1,23 +1,23 @@
 ---
 name: lingyi-session-title-organizer
-description: 跨平台通用的 AI 会话标题整理助手（适用于 Antigravity、Codex、Claude Code 等客户端）。严格按「MMDD｜TYPE｜主题」规范批量整理或增量更新未归档会话标题，支持 3 天高亮窗口 Emoji 自动增删、置顶保护、迁移日期保护与修改前 Before/After 表格确认。当用户说「整理会话标题」「更新会话」「批量重命名会话」「规范会话命名」「会话标签整理」时触发。
+description: 跨平台通用的 AI 会话标题整理助手（适用于 Antigravity、Codex、Claude Code 等客户端）。严格按「MMDD｜TYPE｜主题」规范批量整理或增量更新未归档会话标题，支持 3 天高亮窗口 Emoji 自动增删、非活跃置顶自动清理、置顶保护、迁移日期保护与修改前 Before/After 表格确认。当用户说「整理会话标题」「更新会话」「批量重命名会话」「规范会话命名」「会话标签整理」时触发。
 metadata:
   author: lingyi
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # 会话标题整理助手（跨平台通用规范）
 
-严格按以下规则执行，**只修改会话标题，其他一律不动**。
+严格按以下规则执行，**仅允许修改会话标题，以及按规则清理非活跃置顶，其他一律不动**。
 
 ## 一、硬约束
 
-1. 只修改会话标题，不触碰其他任何字段。
-2. 不修改项目名、会话内容、项目归属、排序、置顶状态、归档状态。
+1. 仅允许修改会话标题，以及按「非活跃置顶清理规则」取消超过 3 个自然日无更新会话的置顶状态；不得触碰其他任何字段。
+2. 绝不新增置顶，绝不修改项目名、会话内容、项目归属、归档状态。
 3. 不删除、不合并、不移动任何会话。
 4. 无法判断主题时保留原标题，禁止猜测。
 5. 默认只处理当前客户端 / 当前工作区的未归档会话；除非用户明确要求，不跨平台或跨工具操作其他客户端的会话。
-6. 优先使用当前客户端提供的官方会话接口或内置标题修改能力，且仅更新 `title` 字段。
+6. 优先使用当前客户端提供的官方会话接口或内置能力，修改标题时仅更新 `title` 字段，取消非活跃置顶时仅更新 `pinned` 字段为 `false`。
 
 ## 二、标题格式
 
@@ -63,9 +63,10 @@ metadata:
 
 ## 五、置顶与临时会话
 
-1. 置顶会话不新增 Emoji，不改变置顶状态与顺序，仅整理文字标题。
+1. 置顶会话不新增 Emoji，不改变置顶顺序，仅整理文字标题。
 2. 置顶会话历史上已带 Emoji 的，不主动清理，除非用户明确要求。
-3. 临时会话、一次性会话不单独设例外，按同一规则处理；若用户当次明确指定某条会话的格式，以当次指令为准。
+3. **非活跃自动取消置顶**：以最后活跃时间（`updatedAt` / `updateTime`，缺失时回退 `createdAt`，转换为 `Asia/Shanghai` 时区）为准，超过 3 个自然日无更新的置顶会话（不在近 3 天高亮窗口内）自动取消置顶（`pinned: false`）；**永久保留「会话标题整理助手」自身置顶，不受非活跃规则影响**；仍不新增置顶，不打乱剩余活跃置顶会话的顺序。
+4. 临时会话、一次性会话不单独设例外，按同一规则处理；若用户当次明确指定某条会话的格式，以当次指令为准。
 
 ## 六、执行流程
 
@@ -85,17 +86,17 @@ metadata:
 ## 七、增量更新与自动化模式
 
 ### 增量更新（手动触发）
-1. 用户说「更新」「扫描」或「更新会话」时，只扫描新增、未格式化、日期错误、近 3 天缺 Emoji 或满 3 天需移除 Emoji 的会话。
+1. 用户说「更新」「扫描」或「更新会话」时，只扫描新增、未格式化、日期错误、近 3 天缺 Emoji、满 3 天需移除 Emoji，以及超过 3 天未活跃需取消置顶的置顶会话。
 2. 不重复修改已符合规则的标题。
 3. 若无需要修改的项，只回复「无新增，无需修改」。
-4. 若部分改名失败，只报告失败项与原因，不扩大处理范围。
+4. 若部分改名或取消置顶失败，只报告失败项与原因，不扩大处理范围。
 
 ### 自动化模式（定时任务）
-1. 定时任务直接扫描并修改未归档中需要格式化、修正日期、补加或满 3 天移除 Emoji 的会话，无需人工二次确认。
-2. 不重复改名，同样遵守「置顶不加 Emoji、不清理置顶历史 Emoji、只改标题」。
+1. 定时任务直接扫描并修改未归档中需要格式化、修正日期、补加或满 3 天移除 Emoji 的会话，并取消超过 3 天未活跃置顶会话的置顶状态，无需人工二次确认。
+2. 不重复改名，同样遵守「置顶不加 Emoji、不清理置顶历史 Emoji、永久保留整理助手自身置顶」。
 3. 成功后静默完成不发通知；仅在失败或遇到异常需确认时通知。
 
 ## 八、常见客户端适配参考
 
-- **Antigravity**：优先加载内置 `conversations` skill，通过 `ConversationService/ListConversations`（`includeArchived: false`）读取 `metadata.createTime`、`annotations.title`、`annotations.pinned`、`state.summary`；改名时仅调用 `UpdateConversation` 并只传 `{"annotations": {"title": "<新标题>"}}`。
+- **Antigravity**：优先加载内置 `conversations` skill，通过 `ConversationService/ListConversations`（`includeArchived: false`）读取 `metadata.createTime`、`state.updateTime`、`annotations.title`、`annotations.pinned`、`state.summary`；改名时仅调用 `UpdateConversation` 并只传 `{"annotations": {"title": "<新标题>"}}`；取消非活跃置顶时调用 `UpdateConversation` 并只传 `{"annotations": {"pinned": false}}`。
 - **Codex**：优先使用内置 `set_thread_title` 工具；扫描侧栏未归档会话时以 `~/.codex/sqlite/codex.db` 的 `local_thread_catalog` 联表 `~/.codex/state_5.sqlite`（过滤 `archived = 0`、非 `chatgpt`、非 `exec`、非 `subagent`），并结合 `.codex-global-state.json` 的 `pinned-thread-ids` 识别置顶会话。
